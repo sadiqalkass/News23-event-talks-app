@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Dashboard</title>
+    <meta name="description" content="A premium, interactive dashboard for tracking, searching, and analyzing Google Cloud BigQuery release notes.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation & Filters -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    <h1>BQ Pulse</h1>
+                </div>
+                <div class="tagline">BigQuery Release Explorer</div>
+            </div>
+
+            <!-- Global Search -->
+            <div class="search-container">
+                <div class="search-box">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Search release notes..." autocomplete="off">
+                    <button id="clear-search" class="clear-search-btn" title="Clear search" style="display: none;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-scrollable">
+                <!-- Main Nav/Quick Filters -->
+                <div class="nav-section">
+                    <h2>Quick Views</h2>
+                    <ul class="nav-links">
+                        <li class="active" data-view-filter="all">
+                            <button>
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="7" height="7"></rect>
+                                    <rect x="14" y="3" width="7" height="7"></rect>
+                                    <rect x="14" y="14" width="7" height="7"></rect>
+                                    <rect x="3" y="14" width="7" height="7"></rect>
+                                </svg>
+                                <span>All Releases</span>
+                                <span class="badge" id="count-all">-</span>
+                            </button>
+                        </li>
+                        <li data-view-filter="bookmarked">
+                            <button>
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                                </svg>
+                                <span>Bookmarked</span>
+                                <span class="badge" id="count-bookmarks">0</span>
+                            </button>
+                        </li>
+                        <li data-view-filter="unread">
+                            <button>
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <circle cx="12" cy="12" r="3" fill="currentColor"></circle>
+                                </svg>
+                                <span>Unread Only</span>
+                                <span class="badge" id="count-unread">-</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Release Categories/Types Filters -->
+                <div class="nav-section">
+                    <h2>Release Types</h2>
+                    <div class="type-filters" id="type-filters-container">
+                        <!-- Dynamic type pills -->
+                    </div>
+                </div>
+
+                <!-- Date Filter Section -->
+                <div class="nav-section">
+                    <h2>Date Range</h2>
+                    <div class="date-filters">
+                        <div class="date-input-group">
+                            <label for="start-date">Start Date</label>
+                            <input type="date" id="start-date">
+                        </div>
+                        <div class="date-input-group">
+                            <label for="end-date">End Date</label>
+                            <input type="date" id="end-date">
+                        </div>
+                        <button id="reset-dates" class="btn-text">Reset Date Filters</button>
+                    </div>
+                </div>
+
+                <!-- Statistics Panel -->
+                <div class="nav-section stats-panel">
+                    <h2>Insights (Last 30 Days)</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-value" id="stat-total-releases">-</span>
+                            <span class="stat-label">Total Items</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="stat-features">-</span>
+                            <span class="stat-label">Features</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value text-red" id="stat-breaking">-</span>
+                            <span class="stat-label">Breaking</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value text-orange" id="stat-issues">-</span>
+                            <span class="stat-label">Issues</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Type Breakdown</div>
+                        <div class="bar-chart" id="type-bar-chart">
+                            <!-- Dynamic bar breakdown -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Details -->
+            <div class="sidebar-footer">
+                <div class="theme-toggle">
+                    <span>Dark Mode</span>
+                    <label class="switch">
+                        <input type="checkbox" id="theme-switch" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Controls -->
+            <header class="main-header">
+                <div class="header-title-area">
+                    <h2>Release Stream</h2>
+                    <p class="status-text" id="status-update-time">Loading notes...</p>
+                </div>
+                <div class="header-actions">
+                    <!-- Export Actions -->
+                    <div class="dropdown">
+                        <button class="btn btn-secondary btn-icon-only" id="export-btn" title="Export Release Notes">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Export</span>
+                        </button>
+                        <div class="dropdown-content">
+                            <button id="export-json">Export as JSON</button>
+                            <button id="export-csv">Export as CSV</button>
+                        </div>
+                    </div>
+
+                    <!-- View Switcher -->
+                    <div class="view-switcher">
+                        <button class="view-btn active" id="view-timeline" title="Timeline View">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="9" y1="18" x2="20" y2="18"></line>
+                                <line x1="9" y1="12" x2="20" y2="12"></line>
+                                <line x1="9" y1="6" x2="20" y2="6"></line>
+                                <circle cx="4" cy="6" r="1"></circle>
+                                <circle cx="4" cy="12" r="1"></circle>
+                                <circle cx="4" cy="18" r="1"></circle>
+                            </svg>
+                            <span>Timeline</span>
+                        </button>
+                        <button class="view-btn" id="view-grid" title="Grid View">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                            </svg>
+                            <span>Grid</span>
+                        </button>
+                    </div>
+
+                    <!-- Refresh Button -->
+                    <button class="btn btn-primary" id="refresh-btn">
+                        <svg class="refresh-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                        </svg>
+                        <span>Sync</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Warning/Alert Notification Bar -->
+            <div id="alert-banner" class="alert-banner" style="display: none;">
+                <span class="alert-message">Offline mode - showing cached release notes.</span>
+                <button class="alert-close" id="alert-close-btn">&times;</button>
+            </div>
+
+            <!-- Active Filters Indicators -->
+            <div class="active-filters-bar" id="active-filters-bar" style="display: none;">
+                <span class="active-filters-label">Active Filters:</span>
+                <div class="active-filters-tags" id="active-filters-tags">
+                    <!-- Dynamic tag buttons -->
+                </div>
+                <button id="clear-all-filters" class="btn-text text-sm">Clear All</button>
+            </div>
+
+            <!-- Release Notes View Wrapper -->
+            <div class="stream-container timeline-layout" id="stream-container">
+                <!-- Timeline/Grid content populated via JS -->
+                <div class="initial-loader">
+                    <div class="spinner"></div>
+                    <p>Fetching the latest release notes...</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Slide-out Detail Panel (Drawer) -->
+        <aside class="detail-drawer" id="detail-drawer">
+            <button class="drawer-close" id="drawer-close-btn" title="Close Details">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            
+            <div class="drawer-content" id="drawer-content-area">
+                <!-- Dynamic Content goes here -->
+            </div>
+
+            <div class="drawer-actions">
+                <button class="btn btn-secondary" id="drawer-bookmark-btn">
+                    <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span class="text">Bookmark</span>
+                </button>
+                <button class="btn btn-secondary" id="drawer-read-btn">
+                    <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span class="text">Mark Read</span>
+                </button>
+                <button class="btn btn-secondary" id="drawer-share-btn">
+                    <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    <span>Share</span>
+                </button>
+                <button class="btn btn-secondary" id="drawer-tweet-btn">
+                    <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Tweet</span>
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Overlay backdrop for drawer on mobile -->
+        <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
